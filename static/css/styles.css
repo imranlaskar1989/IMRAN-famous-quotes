@@ -1,7 +1,11 @@
 :root {
+  color-scheme: light;
   --bg: #f7f4ee;
   --surface: #ffffff;
   --surface-muted: #f2ede4;
+  --input-bg: #fcfbf9;
+  --input-bg-focus: #ffffff;
+  --featured-card-top: #fffaf6;
   --ink: #1c1917;
   --ink-secondary: #57534e;
   --ink-muted: #78716c;
@@ -9,6 +13,7 @@
   --border-strong: #d6cec2;
   --accent: #9a3412;
   --accent-hover: #7c2d12;
+  --accent-ink: #ffffff;
   --accent-soft: #fff4ec;
   --accent-border: #f3c6a8;
   --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05);
@@ -20,14 +25,32 @@
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141210;
+  --surface: #1e1b18;
+  --surface-muted: #292521;
+  --input-bg: #181512;
+  --input-bg-focus: #221e1a;
+  --featured-card-top: #2c1f18;
+  --ink: #f5f2eb;
+  --ink-secondary: #c7bfb5;
+  --ink-muted: #9c9388;
+  --border: #332e29;
+  --border-strong: #474038;
+  --accent: #f07d4f;
+  --accent-hover: #f5946c;
+  --accent-ink: #1a120d;
+  --accent-soft: #2e1d15;
+  --accent-border: #6e371f;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
 *,
 *::before,
 *::after {
   box-sizing: border-box;
-}
-
-html {
-  color-scheme: light;
 }
 
 body {
@@ -37,6 +60,7 @@ body {
   color: var(--ink);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 button,
@@ -94,6 +118,13 @@ input:focus-visible,
   font-size: 0.98rem;
 }
 
+.header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
@@ -105,6 +136,76 @@ input:focus-visible,
   font-size: 0.85rem;
   font-weight: 600;
   box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+}
+
+.theme-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.45rem;
+  border-radius: 999px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.theme-toggle-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.theme-toggle-input:focus-visible + .theme-toggle-track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.theme-toggle-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 2.25rem;
+  height: 1.25rem;
+  padding: 2px;
+  border-radius: 999px;
+  background-color: var(--border-strong);
+  transition: background-color 0.2s ease;
+}
+
+.theme-toggle-thumb {
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  background-color: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.theme-toggle-input:checked + .theme-toggle-track {
+  background-color: var(--accent);
+}
+
+.theme-toggle-input:checked + .theme-toggle-track .theme-toggle-thumb {
+  transform: translateX(1rem);
+  background-color: var(--accent-ink);
+}
+
+.theme-toggle-label {
   white-space: nowrap;
 }
 
@@ -273,7 +374,7 @@ input:focus-visible,
 
 .btn-primary {
   background-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -298,6 +399,11 @@ input:focus-visible,
 
 .btn-ghost:hover:not(:disabled) {
   background-color: var(--accent-soft);
+}
+
+.btn-sm {
+  padding: 0.42rem 0.85rem;
+  font-size: 0.84rem;
 }
 
 /* Tag Pills */
@@ -363,7 +469,7 @@ input:focus-visible,
   padding: 0.68rem 0.95rem;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background-color: #fcfbf9;
+  background-color: var(--input-bg);
   color: var(--ink);
   font-size: 0.96rem;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -371,7 +477,7 @@ input:focus-visible,
 
 .search-input:focus {
   border-color: var(--accent);
-  background-color: #ffffff;
+  background-color: var(--input-bg-focus);
 }
 
 .chip-bar {
@@ -404,7 +510,7 @@ input:focus-visible,
 .chip.is-active {
   background-color: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 
 .chip-count {
@@ -416,7 +522,7 @@ input:focus-visible,
 .results-header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
   margin-bottom: 1rem;
@@ -426,6 +532,13 @@ input:focus-visible,
   margin: 0;
   font-family: var(--font-serif);
   font-size: 1.35rem;
+}
+
+.results-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
 }
 
 .results-summary {
@@ -463,7 +576,7 @@ input:focus-visible,
 .quote-card.is-featured {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent), var(--shadow-sm);
-  background: linear-gradient(180deg, #fffaf6 0%, #ffffff 42%);
+  background: linear-gradient(180deg, var(--featured-card-top) 0%, var(--surface) 42%);
 }
 
 .quote-card-text {
@@ -482,8 +595,15 @@ input:focus-visible,
   border-top: 1px solid var(--surface-muted);
 }
 
+.quote-card-author-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .quote-card-author {
-  align-self: flex-start;
   background: none;
   border: none;
   padding: 0;
@@ -498,6 +618,31 @@ input:focus-visible,
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.btn-card-copy {
+  flex-shrink: 0;
+  padding: 0.24rem 0.62rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-card-copy:hover {
+  background-color: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.btn-card-copy.is-copied {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .empty-state {

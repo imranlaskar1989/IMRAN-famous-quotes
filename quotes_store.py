@@ -85,8 +85,9 @@ class QuoteStore:
         return list(self._quotes)
 
     def filter_quotes(
-        self, author: str = "", category: str = ""
+        self, author: str = "", category: str = "", query: str = ""
     ) -> list[dict[str, Any]]:
+        search_query = query.strip().casefold()
         author_query = author.strip().casefold()
         category_query = category.strip().casefold()
         if category_query == "all":
@@ -94,6 +95,12 @@ class QuoteStore:
 
         results: list[dict[str, Any]] = []
         for quote in self._quotes:
+            if (
+                search_query
+                and search_query not in quote["text"].casefold()
+                and search_query not in quote["author"].casefold()
+            ):
+                continue
             if author_query and author_query not in quote["author"].casefold():
                 continue
             if category_query and not any(
@@ -108,8 +115,11 @@ class QuoteStore:
         author: str = "",
         category: str = "",
         exclude_id: int | None = None,
+        query: str = "",
     ) -> tuple[dict[str, Any] | None, int]:
-        matching = self.filter_quotes(author=author, category=category)
+        matching = self.filter_quotes(
+            author=author, category=category, query=query
+        )
         total_matching = len(matching)
         if total_matching == 0:
             return None, 0

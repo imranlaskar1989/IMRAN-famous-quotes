@@ -1,8 +1,10 @@
 (() => {
   "use strict";
 
+  const THEME_STORAGE_KEY = "famous-quotes-theme";
+
   const state = {
-    author: "",
+    query: "",
     category: "",
     featuredQuote: null,
     matchingQuotes: [],
@@ -16,6 +18,7 @@
 
   const els = {
     totalBadge: document.getElementById("total-badge"),
+    themeToggle: document.getElementById("theme-toggle"),
     poolIndicator: document.getElementById("pool-indicator"),
     heroContent: document.getElementById("hero-content"),
     heroEmpty: document.getElementById("hero-empty"),
@@ -25,20 +28,51 @@
     randomBtn: document.getElementById("random-btn"),
     copyBtn: document.getElementById("copy-btn"),
     heroResetBtn: document.getElementById("hero-reset-btn"),
-    authorInput: document.getElementById("author-input"),
+    searchInput: document.getElementById("search-input"),
     authorList: document.getElementById("author-list"),
     clearFiltersBtn: document.getElementById("clear-filters-btn"),
     categoryChips: document.getElementById("category-chips"),
     resultsSummary: document.getElementById("results-summary"),
+    exportCsvBtn: document.getElementById("export-csv-btn"),
     resultsGrid: document.getElementById("results-grid"),
     emptyState: document.getElementById("empty-state"),
     emptyResetBtn: document.getElementById("empty-reset-btn"),
   };
 
+  function getInitialTheme() {
+    const preset = document.documentElement.dataset.theme;
+    if (preset === "dark" || preset === "light") {
+      return preset;
+    }
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === "dark" || saved === "light") {
+        return saved;
+      }
+    } catch (_) {}
+    return window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+
+  function applyTheme(theme, { persist = true } = {}) {
+    const normalized = theme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = normalized;
+    if (els.themeToggle) {
+      els.themeToggle.checked = normalized === "dark";
+    }
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, normalized);
+      } catch (_) {}
+    }
+  }
+
   function buildFilterParams(extra = {}) {
     const params = new URLSearchParams();
-    if (state.author.trim()) {
-      params.set("author", state.author.trim());
+    if (state.query.trim()) {
+      params.set("q", state.query.trim());
     }
     if (state.category.trim()) {
       params.set("category", state.category.trim());
@@ -61,7 +95,7 @@
   }
 
   function hasActiveFilters() {
-    return Boolean(state.author.trim() || state.category.trim());
+    return Boolean(state.query.trim() || state.category.trim());
   }
 
   function updateFilterControlsUI() {
@@ -129,14 +163,19 @@
     const noun = count === 1 ? "quote" : "quotes";
     const parts = [`Showing ${count} ${noun}`];
 
-    if (state.author.trim()) {
-      parts.push(`matching author "${state.author.trim()}"`);
+    if (state.query.trim()) {
+      parts.push(`matching "${state.query.trim()}"`);
     }
     if (state.category.trim()) {
       parts.push(`in ${state.category.trim()}`);
     }
 
     els.resultsSummary.textContent = parts.join(" ");
+    els.exportCsvBtn.disabled = count === 0;
+    els.exportCsvBtn.title =
+      count === 0
+        ? "No matching quotes to export"
+        : `Export ${count} matching ${noun} to CSV`;
   }
 
   function renderResultsGrid() {
@@ -171,6 +210,9 @@
       const footerEl = document.createElement("div");
       footerEl.className = "quote-card-footer";
 
+      const authorRowEl = document.createElement("div");
+      authorRowEl.className = "quote-card-author-row";
+
       const authorBtn = document.createElement("button");
       authorBtn.type = "button";
       authorBtn.className = "quote-card-author";
@@ -181,13 +223,43 @@
         selectAuthor(quote.author);
       });
 
+      const copyCardBtn = document.createElement("button");
+      copyCardBtn.type = "button";
+      copyCardBtn.className = "btn-card-copy";
+      copyCardBtn.textContent = "Copy to Clipboard";
+      copyCardBtn.title = "Copy quote to clipboard";
+      copyCardBtn.setAttribute(
+        "aria-label",
+        `Copy quote by ${quote.author} to clipboard`
+      );
+
+      let cardCopyTimer = null;
+      copyCardBtn.addEventListener("click", async (event) => {
+        event.stopPropagation();
+        const copied = await copyQuoteToClipboard(quote);
+        if (!copied) {
+          return;
+        }
+        copyCardBtn.textContent = "Copied!";
+        copyCardBtn.classList.add("is-copied");
+        if (cardCopyTimer) {
+          clearTimeout(cardCopyTimer);
+        }
+        cardCopyTimer = setTimeout(() => {
+          copyCardBtn.textContent = "Copy to Clipboard";
+          copyCardBtn.classList.remove("is-copied");
+        }, 1800);
+      });
+
+      authorRowEl.append(authorBtn, copyCardBtn);
+
       const tagsEl = document.createElement("div");
       tagsEl.className = "tag-list";
       quote.categories.forEach((cat) => {
         tagsEl.appendChild(createTagButton(cat));
       });
 
-      footerEl.append(authorBtn, tagsEl);
+      footerEl.append(authorRowEl, tagsEl);
       card.append(textEl, footerEl);
 
       const promoteQuote = () => {
@@ -345,8 +417,8 @@
   }
 
   function selectAuthor(authorName) {
-    state.author = authorName;
-    els.authorInput.value = authorName;
+    state.query = authorName;
+    els.searchInput.value = authorName;
     updateFilterControlsUI();
     refreshFilteredQuotes({ refreshFeaturedIfNeeded: true });
   }
@@ -365,50 +437,88 @@
   }
 
   function resetFilters() {
-    state.author = "";
+    state.query = "";
     state.category = "";
-    els.authorInput.value = "";
+    els.searchInput.value = "";
     updateFilterControlsUI();
     refreshFilteredQuotes({ refreshFeaturedIfNeeded: true });
   }
 
-  async function copyFeaturedQuote() {
-    if (!state.featuredQuote) {
+  async function writeTextToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
       return;
     }
-    const formatted = `"${state.featuredQuote.text}" — ${state.featuredQuote.author}`;
+    const helper = document.createElement("textarea");
+    helper.value = text;
+    helper.setAttribute("readonly", "");
+    helper.style.position = "absolute";
+    helper.style.left = "-9999px";
+    document.body.appendChild(helper);
+    helper.select();
+    document.execCommand("copy");
+    document.body.removeChild(helper);
+  }
+
+  async function copyQuoteToClipboard(quote) {
+    if (!quote) {
+      return false;
+    }
+    const formatted = `"${quote.text}" — ${quote.author}`;
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(formatted);
-      } else {
-        const helper = document.createElement("textarea");
-        helper.value = formatted;
-        helper.setAttribute("readonly", "");
-        helper.style.position = "absolute";
-        helper.style.left = "-9999px";
-        document.body.appendChild(helper);
-        helper.select();
-        document.execCommand("copy");
-        document.body.removeChild(helper);
-      }
-      els.copyBtn.textContent = "Copied!";
-      if (state.copyTimer) {
-        clearTimeout(state.copyTimer);
-      }
-      state.copyTimer = setTimeout(() => {
-        els.copyBtn.textContent = "Copy Quote";
-      }, 1800);
+      await writeTextToClipboard(formatted);
+      return true;
     } catch (error) {
       console.error("Copy failed:", error);
+      return false;
     }
   }
 
+  async function copyFeaturedQuote() {
+    const copied = await copyQuoteToClipboard(state.featuredQuote);
+    if (!copied) {
+      return;
+    }
+    els.copyBtn.textContent = "Copied!";
+    if (state.copyTimer) {
+      clearTimeout(state.copyTimer);
+    }
+    state.copyTimer = setTimeout(() => {
+      els.copyBtn.textContent = "Copy Quote";
+    }, 1800);
+  }
+
+  function exportMatchingQuotesToCsv() {
+    if (state.matchingQuotes.length === 0) {
+      return;
+    }
+    const params = buildFilterParams();
+    const queryString = params.toString();
+    const url = queryString
+      ? `/api/quotes/export?${queryString}`
+      : "/api/quotes/export";
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "famous-quotes.csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
   function bindEvents() {
+    if (els.themeToggle) {
+      els.themeToggle.addEventListener("change", () => {
+        applyTheme(els.themeToggle.checked ? "dark" : "light");
+      });
+    }
+
     els.randomBtn.addEventListener("click", () => {
       fetchRandomQuote({ excludeCurrent: true });
     });
 
     els.copyBtn.addEventListener("click", copyFeaturedQuote);
+    els.exportCsvBtn.addEventListener("click", exportMatchingQuotesToCsv);
 
     els.featuredAuthor.addEventListener("click", () => {
       if (state.featuredQuote) {
@@ -416,8 +526,8 @@
       }
     });
 
-    els.authorInput.addEventListener("input", () => {
-      state.author = els.authorInput.value;
+    els.searchInput.addEventListener("input", () => {
+      state.query = els.searchInput.value;
       updateFilterControlsUI();
 
       if (state.debounceTimer) {
@@ -452,6 +562,7 @@
   }
 
   async function init() {
+    applyTheme(getInitialTheme(), { persist: false });
     bindEvents();
     try {
       const [metaRes, randomRes, quotesRes] = await Promise.all([

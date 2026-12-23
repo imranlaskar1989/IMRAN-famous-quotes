@@ -23,6 +23,7 @@ instance/
 .webassets-cache
 .env
 .env.*
+.flaskenv
 !.env.example
 
 # Testing, coverage & type-checking

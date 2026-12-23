@@ -4,6 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Famous Quotes — 100 Timeless Words</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("famous-quotes-theme");
+        const theme =
+          saved === "dark" || saved === "light"
+            ? saved
+            : window.matchMedia &&
+                window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+        document.documentElement.dataset.theme = theme;
+      } catch (_) {}
+    })();
+  </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
@@ -14,9 +29,24 @@
         <div>
           <p class="eyebrow">Curated Anthology</p>
           <h1>Famous Quotes</h1>
-          <p class="subtitle">Discover random wisdom or search across 100 well-known quotes by author and category.</p>
+          <p class="subtitle">Discover random wisdom or search across 100 well-known quotes by text, author, and category.</p>
         </div>
-        <span id="total-badge" class="badge" aria-live="polite">100 Quotes</span>
+        <div class="header-actions">
+          <span id="total-badge" class="badge" aria-live="polite">100 Quotes</span>
+          <label class="theme-toggle" for="theme-toggle">
+            <input
+              id="theme-toggle"
+              class="theme-toggle-input"
+              type="checkbox"
+              role="switch"
+              aria-label="Toggle dark mode"
+            >
+            <span class="theme-toggle-track" aria-hidden="true">
+              <span class="theme-toggle-thumb"></span>
+            </span>
+            <span class="theme-toggle-label">Dark mode</span>
+          </label>
+        </div>
       </div>
     </header>
 
@@ -54,7 +84,7 @@
 
           <div id="hero-empty" class="hero-empty" hidden>
             <p class="hero-empty-title">No quotes match your current filters.</p>
-            <p class="hero-empty-text">Try a different author name or clear your active filters to explore all 100 quotes.</p>
+            <p class="hero-empty-text">Try a different keyword or author name, or clear your active filters to explore all 100 quotes.</p>
             <button id="hero-reset-btn" type="button" class="btn btn-primary">Reset Filters</button>
           </div>
         </div>
@@ -63,14 +93,14 @@
       <section class="controls-section" aria-label="Search and filter quotes">
         <div class="controls-card">
           <div class="search-group">
-            <label for="author-input" class="control-label">Search by Author</label>
+            <label for="search-input" class="control-label">Search Quotes or Authors</label>
             <div class="search-row">
               <input
-                id="author-input"
+                id="search-input"
                 class="search-input"
                 type="search"
                 list="author-list"
-                placeholder="Type an author name (e.g. Einstein, Maya Angelou, Seneca)…"
+                placeholder="Search quote text or author (e.g. bicycle, imagination, Einstein)…"
                 autocomplete="off"
                 spellcheck="false"
               >
@@ -91,14 +121,24 @@
       <section class="results-section" aria-labelledby="results-heading">
         <div class="results-header">
           <h2 id="results-heading">Matching Quotes</h2>
-          <p id="results-summary" class="results-summary" aria-live="polite"></p>
+          <div class="results-header-actions">
+            <p id="results-summary" class="results-summary" aria-live="polite"></p>
+            <button
+              id="export-csv-btn"
+              type="button"
+              class="btn btn-secondary btn-sm"
+              title="Export matching quotes to CSV"
+            >
+              Export to CSV
+            </button>
+          </div>
         </div>
 
         <div id="results-grid" class="quotes-grid"></div>
 
         <div id="empty-state" class="empty-state" hidden>
           <p class="empty-state-title">No matching quotes found</p>
-          <p class="empty-state-text">No quotes matched that combination of author and category.</p>
+          <p class="empty-state-text">No quotes matched that search and category combination.</p>
           <button id="empty-reset-btn" type="button" class="btn btn-primary">Show All Quotes</button>
         </div>
       </section>
