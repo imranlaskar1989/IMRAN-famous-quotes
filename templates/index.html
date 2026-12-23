@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Famous Quotes — 100 Timeless Words</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="header-top">
+        <div>
+          <p class="eyebrow">Curated Anthology</p>
+          <h1>Famous Quotes</h1>
+          <p class="subtitle">Discover random wisdom or search across 100 well-known quotes by author and category.</p>
+        </div>
+        <span id="total-badge" class="badge" aria-live="polite">100 Quotes</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero-section" aria-labelledby="featured-heading">
+        <div class="hero-card" aria-live="polite">
+          <div class="hero-card-header">
+            <h2 id="featured-heading" class="eyebrow">Featured Random Quote</h2>
+            <span id="pool-indicator" class="pool-indicator"></span>
+          </div>
+
+          <div id="hero-content">
+            <blockquote id="featured-text" class="hero-quote">Loading quote…</blockquote>
+
+            <div class="hero-meta">
+              <button
+                id="featured-author"
+                type="button"
+                class="author-link"
+                title="Filter quotes by this author"
+              ></button>
+              <div id="featured-categories" class="tag-list" aria-label="Quote categories"></div>
+            </div>
+
+            <div class="hero-actions">
+              <button id="random-btn" type="button" class="btn btn-primary">
+                New Random Quote
+              </button>
+              <button id="copy-btn" type="button" class="btn btn-secondary">
+                Copy Quote
+              </button>
+              <span class="shortcut-hint" aria-hidden="true">Press <kbd>R</kbd> for another</span>
+            </div>
+          </div>
+
+          <div id="hero-empty" class="hero-empty" hidden>
+            <p class="hero-empty-title">No quotes match your current filters.</p>
+            <p class="hero-empty-text">Try a different author name or clear your active filters to explore all 100 quotes.</p>
+            <button id="hero-reset-btn" type="button" class="btn btn-primary">Reset Filters</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls-section" aria-label="Search and filter quotes">
+        <div class="controls-card">
+          <div class="search-group">
+            <label for="author-input" class="control-label">Search by Author</label>
+            <div class="search-row">
+              <input
+                id="author-input"
+                class="search-input"
+                type="search"
+                list="author-list"
+                placeholder="Type an author name (e.g. Einstein, Maya Angelou, Seneca)…"
+                autocomplete="off"
+                spellcheck="false"
+              >
+              <datalist id="author-list"></datalist>
+              <button id="clear-filters-btn" type="button" class="btn btn-ghost" hidden>
+                Clear Filters
+              </button>
+            </div>
+          </div>
+
+          <div class="category-group">
+            <span class="control-label">Filter by Category</span>
+            <div id="category-chips" class="chip-bar" role="group" aria-label="Filter by category"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="results-section" aria-labelledby="results-heading">
+        <div class="results-header">
+          <h2 id="results-heading">Matching Quotes</h2>
+          <p id="results-summary" class="results-summary" aria-live="polite"></p>
+        </div>
+
+        <div id="results-grid" class="quotes-grid"></div>
+
+        <div id="empty-state" class="empty-state" hidden>
+          <p class="empty-state-title">No matching quotes found</p>
+          <p class="empty-state-text">No quotes matched that combination of author and category.</p>
+          <button id="empty-reset-btn" type="button" class="btn btn-primary">Show All Quotes</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Built with Python Flask &amp; plain vanilla HTML, CSS, and JavaScript. Click any card below to feature it above.</p>
+    </footer>
+  </div>
+</body>
+</html>
